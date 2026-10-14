@@ -211,7 +211,7 @@ while [ "$display" -lt "$MAX_DISPLAYS" ]; do
       background.color="$background" \
       icon.color="$foreground" \
       icon="$icon_result" \
-      click_script="aerospace focus --window-id ${ids[$index]}"
+      click_script="$CONFIG_DIR/plugins/focus_window.sh ${ids[$index]}"
   done
 
   # Hide the slots this workspace does not need.

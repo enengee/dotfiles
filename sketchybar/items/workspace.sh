@@ -76,6 +76,8 @@ for display in $(seq 1 "$MAX_DISPLAYS"); do
       icon.padding_left=8
       icon.padding_right=8
       label.drawing=off
+      script="$PLUGIN_DIR/focus_window.sh"
+      --subscribe "window.$display.$i" mouse.entered
     )
   done
 

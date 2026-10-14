@@ -34,6 +34,7 @@ export MAX_DISPLAYS=4
 export STATE_FILE="${TMPDIR:-/tmp}/sketchybar-workspace.state"
 export INPUT_STATE_FILE="${TMPDIR:-/tmp}/sketchybar-inputs.state"
 export MODE_STATE_FILE="${TMPDIR:-/tmp}/sketchybar-mode.state"
+export VISIBLE_STATE_FILE="${TMPDIR:-/tmp}/sketchybar-visible.state"
 
 # PID of the `caffeinate` process the caffeine item owns, when it is on.
 export CAFFEINE_PID_FILE="${TMPDIR:-/tmp}/sketchybar-caffeinate.pid"
