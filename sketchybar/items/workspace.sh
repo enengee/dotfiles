@@ -8,10 +8,10 @@
 # too. The focused monitor's workspace pill is accented, as is the focused
 # window's icon.
 #
-# Items are bound to a display with `display=<n>`, where <n> is AeroSpace's
-# %{monitor-appkit-nsscreen-screens-id}. That is the same numbering SketchyBar
-# uses, and it is *not* AeroSpace's own %{monitor-id}: on this machine the
-# built-in display is monitor-id 2 but appkit/SketchyBar display 1.
+# Items are bound to a display with `display=<n>`, where <n> is SketchyBar's
+# display arrangement-id. AeroSpace numbers monitors differently, and neither
+# of its ids reliably equals the arrangement-id, so plugins/workspace.sh maps
+# AeroSpace monitors onto these groups by screen position.
 #
 # Groups are created for display ids 1..MAX_DISPLAYS, not for the monitors that
 # happen to be attached right now. The bar draws the left region in item

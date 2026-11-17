@@ -18,8 +18,8 @@ export APP_FONT="sketchybar-app-font"
 export MAX_WINDOW_SLOTS=10
 
 # How many monitors to pre-create item groups for. Groups are keyed by
-# AeroSpace's %{monitor-appkit-nsscreen-screens-id}, which is always 1..N, so
-# ids above the number of attached monitors just never draw.
+# SketchyBar's display arrangement-id, which is always 1..N, so ids above the
+# number of attached monitors just never draw.
 #
 # This is a fixed count rather than the live monitor count on purpose: the bar
 # orders items by creation order, so creating them once at config load is what
@@ -35,6 +35,9 @@ export STATE_FILE="${TMPDIR:-/tmp}/sketchybar-workspace.state"
 export INPUT_STATE_FILE="${TMPDIR:-/tmp}/sketchybar-inputs.state"
 export MODE_STATE_FILE="${TMPDIR:-/tmp}/sketchybar-mode.state"
 export VISIBLE_STATE_FILE="${TMPDIR:-/tmp}/sketchybar-visible.state"
+# SketchyBar display (arrangement-id) for each AeroSpace monitor-id; see the
+# display map section of plugins/workspace.sh.
+export DISPLAY_MAP_FILE="${TMPDIR:-/tmp}/sketchybar-display-map.state"
 
 # PID of the `caffeinate` process the caffeine item owns, when it is on.
 export CAFFEINE_PID_FILE="${TMPDIR:-/tmp}/sketchybar-caffeinate.pid"
