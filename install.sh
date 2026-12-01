@@ -71,16 +71,21 @@ link "$REPO/sketchybar" "$HOME/.config/sketchybar"
 link "$REPO/aerospace/aerospace.toml" "$HOME/.config/aerospace/aerospace.toml"
 link "$REPO/aerospace/scripts" "$HOME/.config/aerospace/scripts"
 
-SIDES_SRC="$REPO/aerospace/helper/window-sides.swift"
-SIDES_BIN="$HOME/.local/bin/window-sides"
-if command -v swiftc >/dev/null; then
-  info "Building window-sides helper"
-  mkdir -p "$(dirname "$SIDES_BIN")"
-  swiftc -O "$SIDES_SRC" -o "$SIDES_BIN"
-  printf '    built %s\n' "$SIDES_BIN"
-else
-  warn "swiftc not found — skipping window-sides helper; alt-shift-comma will do nothing"
-fi
+build_helper() {
+  local name=$1 without=$2
+  local source="$REPO/aerospace/helper/$name.swift" binary="$HOME/.local/bin/$name"
+  if command -v swiftc >/dev/null; then
+    info "Building $name helper"
+    mkdir -p "$(dirname "$binary")"
+    swiftc -O "$source" -o "$binary"
+    printf '    built %s\n' "$binary"
+  else
+    warn "swiftc not found — skipping $name helper; $without"
+  fi
+}
+
+build_helper window-sides "alt-shift-comma will do nothing"
+build_helper aerospace-state "workspaces will not be saved and alt-shift-u will do nothing"
 
 info "Starting services"
 brew services restart sketchybar

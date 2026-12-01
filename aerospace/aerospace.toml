@@ -67,9 +67,13 @@ persistent-workspaces = []
 
 # Tell SketchyBar to redraw the workspace list whenever the focused workspace
 # changes. See ~/.config/sketchybar/items/workspace.sh for the subscriber.
+#
+# The same event also records which workspace each window is on, for alt-shift-u
+# (see aerospace/helper/README.md). It runs after the SketchyBar trigger so the
+# bar is never kept waiting.
 exec-on-workspace-change = [
     '/bin/bash', '-c',
-    'PATH=/opt/homebrew/bin:/usr/local/bin:$PATH sketchybar --trigger aerospace_workspace_change FOCUSED_WORKSPACE=$AEROSPACE_FOCUSED_WORKSPACE PREV_WORKSPACE=$AEROSPACE_PREV_WORKSPACE',
+    'PATH=/opt/homebrew/bin:/usr/local/bin:$PATH sketchybar --trigger aerospace_workspace_change FOCUSED_WORKSPACE=$AEROSPACE_FOCUSED_WORKSPACE PREV_WORKSPACE=$AEROSPACE_PREV_WORKSPACE; "$HOME/.local/bin/aerospace-state" save',
 ]
 
 # Redraw when focus moves between windows too, so the highlighted window item
@@ -83,8 +87,13 @@ exec-on-workspace-change = [
 # *commands*, so the ['/bin/bash', '-c', ...] array form is rejected here. It has
 # to be exec-and-forget, and the shell is needed because exec-and-forget does not
 # expand variables itself.
+#
+# The second entry records window-to-workspace assignments for alt-shift-u. Focus
+# changes catch what workspace changes miss: a window moved between two existing
+# workspaces, opened, or closed. Bursts cost one save, not one per event.
 on-focus-changed = [
     'exec-and-forget /bin/bash -c "PATH=/opt/homebrew/bin:/usr/local/bin:$PATH sketchybar --trigger aerospace_focus_change FOCUSED_WINDOW_ID=$AEROSPACE_WINDOW_ID"',
+    'exec-and-forget /bin/bash -c "$HOME/.local/bin/aerospace-state save"',
 ]
 
 # A callback that runs every time binding mode changes
@@ -208,6 +217,11 @@ gaps.outer.right =      4
     alt-0 = 'exec-and-forget /bin/bash -c "$HOME/.config/aerospace/scripts/focus-window.sh 10"'
 
     alt-shift-comma = 'exec-and-forget /bin/bash -c "$HOME/.config/aerospace/scripts/relayout-columns.sh"'
+
+    # Put windows back on the workspaces they were on before AeroSpace, an app, or
+    # the Mac restarted. Restores workspace membership and which workspace each
+    # monitor shows, not the tiling layout. See aerospace/helper/README.md.
+    alt-shift-u = 'exec-and-forget /bin/bash -c "$HOME/.local/bin/aerospace-state restore"'
 
     # See: https://nikitabobko.github.io/AeroSpace/commands#mode
     alt-shift-semicolon = 'mode service'

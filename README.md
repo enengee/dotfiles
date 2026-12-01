@@ -104,6 +104,7 @@ change the font, size or date format.
 | `alt-minus` / `alt-equal` | Resize |
 | `alt-shift-;` | Service mode (`esc` exits, `f` toggles float, `r` resets layout) |
 | `alt-shift-comma` | Re-layout the workspace's tiled windows into two half-width vertical-accordion columns, keeping focus |
+| `alt-shift-u` | Put windows back on the workspaces they were on before AeroSpace, an app, or the Mac restarted |
 
 ## How the bar updates
 
@@ -126,6 +127,33 @@ two rebuilds could run at once and interleave their `--add` calls.
 
 Window items are icon-only by design. Titles were dropped because nothing emits an
 event when a title changes, so showing them required a poll.
+
+## Restoring workspaces after a restart
+
+AeroSpace keeps no state. When it restarts, every window lands on one workspace,
+and the named workspaces are gone. When an app or the Mac restarts, the windows
+come back with new ids, wherever AeroSpace happens to put them.
+
+`aerospace-state` (built by `install.sh` from `aerospace/helper/`) records which
+workspace each window is on, from the same focus and workspace callbacks that
+drive the bar. `alt-shift-u` moves windows back. It matches each window by id
+when that still works (AeroSpace restarted) and by title when it does not (an app
+or the Mac restarted). Then it shows the saved workspace on each monitor.
+
+| What restarted | What to do |
+| --- | --- |
+| AeroSpace | Relaunch it, press `alt-shift-u` |
+| An app (crash or update) | Press `alt-shift-u` once its windows are back |
+| The Mac | Press `alt-shift-u` once your apps are open. Press it again for apps that open later, within the hour |
+
+After AeroSpace restarts, saving pauses until you press `alt-shift-u`, so the
+"everything on one workspace" state cannot overwrite what the restore needs.
+Pressing it when nothing needs moving is harmless and resumes saving. A pause
+ends by itself after a day.
+
+It restores which workspace a window is on, not the tiling layout. After a
+reboot only windows the app itself reopens can be matched, so the browser needs
+"Continue where you left off". `aerospace/helper/README.md` has the matching rules.
 
 ## Known limitations
 
