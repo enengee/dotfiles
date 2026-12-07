@@ -329,9 +329,14 @@ func merged(_ state: State?, with windows: [LiveWindow], _ workspaces: [LiveWork
         saved[i].closedAt = now
     }
     saved.removeAll { ($0.closedAt ?? now) < now - keepClosedFor }
+    // Empty workspaces are not saved. AeroSpace keeps one alive only while a monitor
+    // shows it, so restoring it would just bring back a placeholder such as "2".
+    let occupied = Set(windows.map(\.workspace))
     return State(server: server,
-                 focusedWorkspace: workspaces.first(where: \.focused)?.name,
-                 workspaces: workspaces.map {
+                 focusedWorkspace: workspaces.first(where: \.focused).map(\.name).flatMap {
+                     occupied.contains($0) ? $0 : nil
+                 },
+                 workspaces: workspaces.filter { occupied.contains($0.name) }.map {
                      SavedWorkspace(name: $0.name, monitorId: $0.monitorId, monitorName: $0.monitorName,
                                     visible: $0.visible)
                  },
@@ -482,36 +487,53 @@ func resolveMonitor(_ saved: SavedWorkspace, in monitors: [LiveMonitor]) -> Int?
 
 /// Puts workspaces back on their monitors, shows the saved workspace on each
 /// monitor, and focuses the saved focused one. Steps that are already true are
-/// skipped, because each focus-monitor also moves the mouse.
+/// skipped, because each focus-monitor also moves the mouse. A workspace that no
+/// longer exists is skipped too, so a restore never creates an empty one.
 func restoreMonitors(_ state: State, dryRun: Bool, report: inout [String]) throws {
     let monitors = try listMonitors()
     func current() throws -> [String: LiveWorkspace] {
         Dictionary(try listWorkspaces().map { ($0.name, $0) }, uniquingKeysWith: { first, _ in first })
     }
     var live = try current()
-    // Hidden workspaces first: summoning one shows it, and the visible pass then
-    // hides it again on the right monitor.
-    for saved in state.workspaces.filter({ !$0.visible }) + state.workspaces.filter(\.visible) {
-        guard let monitor = resolveMonitor(saved, in: monitors) else { continue }
-        let now = live[saved.name]
-        if saved.visible {
-            if let now, now.visible, now.monitorId == monitor { continue }
-        } else {
-            // Gone (it had no windows to restore) or already on its monitor.
-            guard let now, now.monitorId != monitor else { continue }
-        }
-        let verb = saved.visible ? "show" : "put"
-        report.append("\(dryRun ? "would \(verb)" : verb) workspace \(saved.name) on \(saved.monitorName)")
-        if dryRun { continue }
+    func show(_ name: String, on monitor: Int, _ message: String) throws {
+        report.append(dryRun ? "would \(message)" : message)
+        if dryRun { return }
         do {
             try aerospace(["focus-monitor", String(monitor)])
-            try aerospace(["summon-workspace", "--", saved.name])
+            try aerospace(["summon-workspace", "--", name])
         } catch {
             report.append("  failed: \(error)")
         }
         live = try current()
     }
-    if let focused = state.focusedWorkspace, live[focused]?.focused != true {
+
+    // Hidden workspaces first: summoning one shows it, and the visible pass then
+    // hides it again on the right monitor.
+    var shown = Set<Int>()
+    for saved in state.workspaces.filter({ !$0.visible }) + state.workspaces.filter(\.visible) {
+        guard let monitor = resolveMonitor(saved, in: monitors), let now = live[saved.name] else { continue }
+        if saved.visible {
+            shown.insert(monitor)
+            if now.visible && now.monitorId == monitor { continue }
+        } else if now.monitorId == monitor {
+            continue
+        }
+        try show(saved.name, on: monitor,
+                 "\(saved.visible ? "show" : "put") workspace \(saved.name) on \(saved.monitorName)")
+    }
+
+    // A monitor that showed an empty workspace has nothing saved to show, so it may
+    // be left showing a workspace that belongs hidden. Give it an empty one, named
+    // the way AeroSpace names its own: the lowest number not in use.
+    let savedNames = Set(state.workspaces.map(\.name))
+    for monitor in monitors where !shown.contains(monitor.id) {
+        guard let visible = live.values.first(where: { $0.visible && $0.monitorId == monitor.id }),
+              savedNames.contains(visible.name),
+              let empty = (1...).lazy.map({ String($0) }).first(where: { live[$0] == nil }) else { continue }
+        try show(empty, on: monitor.id, "show empty workspace \(empty) on \(monitor.name)")
+    }
+
+    if let focused = state.focusedWorkspace, let now = live[focused], !now.focused {
         report.append("\(dryRun ? "would focus" : "focus") workspace \(focused)")
         if !dryRun {
             do { try aerospace(["workspace", "--", focused]) } catch { report.append("  failed: \(error)") }

@@ -30,8 +30,9 @@ All in `~/.local/state/aerospace/` (mode 700, since titles include mail subjects
 and page names):
 
 - `state.json`: each window's app, workspace and last 10 titles, plus each
-  workspace's monitor and which workspaces were visible and focused. Closed
-  windows stay for a day, so a relaunched app can still be matched.
+  workspace's monitor and which workspaces were visible and focused (workspaces
+  with at least one window only). Closed windows stay for a day, so a relaunched
+  app can still be matched.
 - `restore.log`: what each restore moved, and the windows it could not match.
 
 `AEROSPACE_STATE_DIR` points it at another directory, which is how to try
@@ -76,11 +77,14 @@ Then restore puts each workspace back on its monitor (by name, then by position
 among monitors that share a name), shows the saved workspace on each monitor, and
 focuses the saved focused workspace. Monitors that are not connected are skipped.
 
+Empty workspaces are not saved, and a restore never creates a workspace that has
+no windows. A monitor that showed an empty workspace gets an empty one again,
+named like AeroSpace's own (the lowest number not in use).
+
 ## Limits
 
 - The tiling layout (split order and sizes) is not restored.
-- Empty workspaces are not restored, since AeroSpace drops a workspace once it is
-  empty.
+- Empty workspaces are not restored, since they are not saved (see above).
 - After a reboot, only windows the app reopens itself can be matched. Ghostty
   reopens windows only with `window-save-state = always`; Chrome and Brave need
   "Continue where you left off".
